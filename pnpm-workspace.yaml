@@ -10,7 +10,7 @@ minimumReleaseAgeExclude:
 
 catalogs:
   deps:
-    "@agntn/tools": 0.3.3
+    "@agntn/tools": 0.4.1
     "@modelcontextprotocol/server": 2.2.0
   dev:
     "@agntn/ox": 0.1.0
