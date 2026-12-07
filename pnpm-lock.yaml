@@ -7,15 +7,15 @@ settings:
 catalogs:
   deps:
     '@agntn/tools':
-      specifier: 0.3.3
-      version: 0.3.3
+      specifier: 0.4.2
+      version: 0.4.2
     '@modelcontextprotocol/server':
       specifier: 2.2.0
       version: 2.2.0
   dev:
     '@agntn/ox':
-      specifier: 0.1.0
-      version: 0.1.0
+      specifier: 0.2.0
+      version: 0.2.0
     '@earendil-works/pi-coding-agent':
       specifier: 1.5.2
       version: 1.5.2
@@ -50,14 +50,14 @@ importers:
     dependencies:
       '@agntn/tools':
         specifier: catalog:deps
-        version: 0.3.3(@earendil-works/pi-coding-agent@1.5.2(@aws-sdk/credential-provider-node@3.972.97)(@modelcontextprotocol/sdk@1.30.1(zod@4.4.3))(@smithy/signature-v4@5.7.5)(ws@8.21.3)(zod@4.4.3))(@modelcontextprotocol/server@2.2.0)(@oh-my-pi/pi-coding-agent@18.0.11)(ai@7.0.183(zod@4.4.3))(zod@4.4.3)
+        version: 0.4.2(@earendil-works/pi-coding-agent@1.5.2(@aws-sdk/credential-provider-node@3.972.97)(@modelcontextprotocol/sdk@1.30.1(zod@4.4.3))(@smithy/signature-v4@5.7.5)(ws@8.21.3)(zod@4.4.3))(@modelcontextprotocol/server@2.2.0)(@oh-my-pi/pi-coding-agent@18.0.11)(ai@7.0.183(zod@4.4.3))(zod@4.4.3)
       '@modelcontextprotocol/server':
         specifier: catalog:deps
         version: 2.2.0
     devDependencies:
       '@agntn/ox':
         specifier: catalog:dev
-        version: 0.1.0(oxfmt@0.79.0(vite-plus@1.7.0(@opentelemetry/api@1.9.1)(@types/node@26.2.0)(@vitest/ui@5.1.0)(jiti@2.7.0)(oxlint-tsgolint@7.0.2007)(typescript@7.0.2)(yaml@2.9.0)))(oxlint-tsgolint@7.0.2007)(oxlint@1.94.0(oxlint-tsgolint@7.0.2007)(vite-plus@1.7.0(@opentelemetry/api@1.9.1)(@types/node@26.2.0)(@vitest/ui@5.1.0)(jiti@2.7.0)(oxlint-tsgolint@7.0.2007)(typescript@7.0.2)(yaml@2.9.0)))
+        version: 0.2.0(oxfmt@0.79.0(vite-plus@1.7.0(@opentelemetry/api@1.9.1)(@types/node@26.2.0)(@vitest/ui@5.1.0)(jiti@2.7.0)(oxlint-tsgolint@7.0.2007)(typescript@7.0.2)(yaml@2.9.0)))(oxlint-tsgolint@7.0.2007)(oxlint@1.94.0(oxlint-tsgolint@7.0.2007)(vite-plus@1.7.0(@opentelemetry/api@1.9.1)(@types/node@26.2.0)(@vitest/ui@5.1.0)(jiti@2.7.0)(oxlint-tsgolint@7.0.2007)(typescript@7.0.2)(yaml@2.9.0)))
       '@earendil-works/pi-coding-agent':
         specifier: catalog:dev
         version: 1.5.2(@aws-sdk/credential-provider-node@3.972.97)(@modelcontextprotocol/sdk@1.30.1(zod@4.4.3))(@smithy/signature-v4@5.7.5)(ws@8.21.3)(zod@4.4.3)
@@ -85,21 +85,29 @@ importers:
 
 packages:
 
-  '@agntn/ox@0.1.0':
-    resolution: {integrity: sha512-bYyCMczypvi/bxDgK1gOFhOnGFAqTNnTTWl+yIocaP68wsfGtwZwxN9Rld1bMcLXRVlO9PJCl7EASqToz8dOVw==}
-    engines: {node: '>=24'}
+  '@agntn/ox@0.2.0':
+    resolution: {integrity: sha512-/fvUsTf35SMK4CpORTk0ES4CB/onn2m1sam/GcmZYqNsu+f6I6INiS2CU5tjgSx/oRX2zjI8dWzrPo4c2kBveA==}
+    engines: {node: '>=26'}
     peerDependencies:
       oxfmt: '>=0.63.0'
       oxlint: '>=1.78.0'
       oxlint-tsgolint: '>=7.0.2001'
+    peerDependenciesMeta:
+      oxfmt:
+        optional: true
+      oxlint:
+        optional: true
+      oxlint-tsgolint:
+        optional: true
 
-  '@agntn/tools@0.3.3':
-    resolution: {integrity: sha512-9OK86Zxqy/JtmJwTnaMZZCdi1Q9B+bf24tgyJWWFxep3Yl+7mpeVlNpfFJhS8yUtB2aTo9hICowY1rPNxwUaFg==}
+  '@agntn/tools@0.4.2':
+    resolution: {integrity: sha512-Gz4wZ8SkYyOlhjKZ7sRkBeKwOButulaK2OFr0jqyISKB0csUjmQttTuzu0bsE0eQ2iVAdZk6DeaKhDLICCXsTg==}
     engines: {node: '>=26'}
     peerDependencies:
       '@earendil-works/pi-coding-agent': '>=0.84.2 <2'
       '@modelcontextprotocol/server': '>=2.2.0 <3'
-      '@oh-my-pi/pi-coding-agent': '>=18.0.0 <19'
+      '@oh-my-pi/pi-coding-agent': '>=18.0.0 <20'
+      '@opencode/plugin': '>=2.3.0 <3'
       ai: '>=7.0.0 <8'
       h3-mcp: '>=0.2.0 <0.3'
       zod: '>=4.1.13 <5'
@@ -109,6 +117,8 @@ packages:
       '@modelcontextprotocol/server':
         optional: true
       '@oh-my-pi/pi-coding-agent':
+        optional: true
+      '@opencode/plugin':
         optional: true
       ai:
         optional: true
@@ -3099,13 +3109,13 @@ packages:
 
 snapshots:
 
-  '@agntn/ox@0.1.0(oxfmt@0.79.0(vite-plus@1.7.0(@opentelemetry/api@1.9.1)(@types/node@26.2.0)(@vitest/ui@5.1.0)(jiti@2.7.0)(oxlint-tsgolint@7.0.2007)(typescript@7.0.2)(yaml@2.9.0)))(oxlint-tsgolint@7.0.2007)(oxlint@1.94.0(oxlint-tsgolint@7.0.2007)(vite-plus@1.7.0(@opentelemetry/api@1.9.1)(@types/node@26.2.0)(@vitest/ui@5.1.0)(jiti@2.7.0)(oxlint-tsgolint@7.0.2007)(typescript@7.0.2)(yaml@2.9.0)))':
-    dependencies:
+  '@agntn/ox@0.2.0(oxfmt@0.79.0(vite-plus@1.7.0(@opentelemetry/api@1.9.1)(@types/node@26.2.0)(@vitest/ui@5.1.0)(jiti@2.7.0)(oxlint-tsgolint@7.0.2007)(typescript@7.0.2)(yaml@2.9.0)))(oxlint-tsgolint@7.0.2007)(oxlint@1.94.0(oxlint-tsgolint@7.0.2007)(vite-plus@1.7.0(@opentelemetry/api@1.9.1)(@types/node@26.2.0)(@vitest/ui@5.1.0)(jiti@2.7.0)(oxlint-tsgolint@7.0.2007)(typescript@7.0.2)(yaml@2.9.0)))':
+    optionalDependencies:
       oxfmt: 0.79.0(vite-plus@1.7.0(@opentelemetry/api@1.9.1)(@types/node@26.2.0)(@vitest/ui@5.1.0)(jiti@2.7.0)(oxlint-tsgolint@7.0.2007)(typescript@7.0.2)(yaml@2.9.0))
       oxlint: 1.94.0(oxlint-tsgolint@7.0.2007)(vite-plus@1.7.0(@opentelemetry/api@1.9.1)(@types/node@26.2.0)(@vitest/ui@5.1.0)(jiti@2.7.0)(oxlint-tsgolint@7.0.2007)(typescript@7.0.2)(yaml@2.9.0))
       oxlint-tsgolint: 7.0.2007
 
-  '@agntn/tools@0.3.3(@earendil-works/pi-coding-agent@1.5.2(@aws-sdk/credential-provider-node@3.972.97)(@modelcontextprotocol/sdk@1.30.1(zod@4.4.3))(@smithy/signature-v4@5.7.5)(ws@8.21.3)(zod@4.4.3))(@modelcontextprotocol/server@2.2.0)(@oh-my-pi/pi-coding-agent@18.0.11)(ai@7.0.183(zod@4.4.3))(zod@4.4.3)':
+  '@agntn/tools@0.4.2(@earendil-works/pi-coding-agent@1.5.2(@aws-sdk/credential-provider-node@3.972.97)(@modelcontextprotocol/sdk@1.30.1(zod@4.4.3))(@smithy/signature-v4@5.7.5)(ws@8.21.3)(zod@4.4.3))(@modelcontextprotocol/server@2.2.0)(@oh-my-pi/pi-coding-agent@18.0.11)(ai@7.0.183(zod@4.4.3))(zod@4.4.3)':
     optionalDependencies:
       '@earendil-works/pi-coding-agent': 1.5.2(@aws-sdk/credential-provider-node@3.972.97)(@modelcontextprotocol/sdk@1.30.1(zod@4.4.3))(@smithy/signature-v4@5.7.5)(ws@8.21.3)(zod@4.4.3)
       '@modelcontextprotocol/server': 2.2.0
@@ -5395,6 +5405,7 @@ snapshots:
       '@oxlint-tsgolint/linux-x64': 7.0.2007
       '@oxlint-tsgolint/win32-arm64': 7.0.2007
       '@oxlint-tsgolint/win32-x64': 7.0.2007
+    optional: true
 
   oxlint@1.94.0(oxlint-tsgolint@7.0.2007)(vite-plus@1.7.0(@opentelemetry/api@1.9.1)(@types/node@26.2.0)(@vitest/ui@5.1.0)(jiti@2.7.0)(oxlint-tsgolint@7.0.2007)(typescript@7.0.2)(yaml@2.9.0)):
     optionalDependencies:
