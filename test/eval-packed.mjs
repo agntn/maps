@@ -41,6 +41,22 @@ check(
   packedManifest.stdout + packedManifest.stderr,
 );
 
+const tarball = join(ROOT, tarballName);
+const packedFiles = spawnSync("tar", ["-tzf", tarball], { encoding: "utf8" });
+const distFiles = packedFiles.stdout.split("\n").filter((file) => file.startsWith("package/dist/"));
+const distCode = distFiles.filter((file) => /\.(?:[cm]?js|d\.[cm]?ts)$/.test(file));
+const packedCode = distCode.length
+  ? spawnSync("tar", ["-xOf", tarball, ...distCode], { encoding: "utf8" })
+  : null;
+check(
+  "the packed bundle contains no source maps or source map references",
+  packedFiles.status === 0 &&
+    !distFiles.some((file) => file.endsWith(".map")) &&
+    packedCode?.status === 0 &&
+    !/sourceMappingURL\s*=/.test(packedCode.stdout),
+  packedFiles.stderr || packedCode?.stderr || distFiles.filter((file) => file.endsWith(".map")),
+);
+
 const dir = mkdtempSync(join(tmpdir(), "maps-packed-"));
 const install = spawnSync(
   "npm",
