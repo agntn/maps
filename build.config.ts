@@ -8,6 +8,7 @@ export default defineBuildConfig({
   entries: [
     {
       type: "bundle",
+      dts: { sourcemap: false },
       input: ["./src/index.ts", "./src/cli.ts", "./src/mcp.ts", "./src/ai.ts", "./src/tools.ts"],
     },
   ],
