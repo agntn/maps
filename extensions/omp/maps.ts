@@ -59,7 +59,6 @@ export default async function mapsExtension(pi: ExtensionAPI): Promise<void> {
   pi.setLabel("Maps");
   const { mapsTools } = await loadTools();
   registerOmpTools(pi, mapsTools, {
-    Text: pi.pi.Text,
     renderers: Object.fromEntries(
       Object.entries(describeCall).map(([name, describe]) => [name, { describeCall: describe }]),
     ),

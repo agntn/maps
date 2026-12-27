@@ -16,11 +16,6 @@ import mapsOmpExtension from "../../extensions/omp/maps.ts";
 import { mapsTools } from "../../src/tools.ts";
 import { NETWORKED_CALLS, requireTool, stubJSON, stubPendingFetch } from "../helpers.ts";
 
-/** Stands in for the host `Text`, keeping the drawn line for the assertion. */
-class CapturedText {
-  constructor(readonly text: string) {}
-}
-
 /** The host build wraps the JSON Schema in `Type.Unsafe` and emits it verbatim. */
 const hostTypebox = {
   Type: { Unsafe: (schema: unknown) => schema },
@@ -49,9 +44,6 @@ async function registerExtensionTools(): Promise<RegisteredExtension> {
   await mapsOmpExtension(
     strictDouble<ExtensionAPI>("ExtensionAPI", {
       typebox: hostTypebox,
-      pi: strictDouble<ExtensionAPI["pi"]>("ExtensionAPI.pi", {
-        Text: CapturedText as unknown as ExtensionAPI["pi"]["Text"],
-      }),
       setLabel(label) {
         labels.push(label);
       },
@@ -63,14 +55,12 @@ async function registerExtensionTools(): Promise<RegisteredExtension> {
   return { labels, tools };
 }
 
-/** Writes its styling calls into the output, so a test sees what went where. */
-const theme = strictDouble<Theme>("Theme", {
-  fg: (color, text) => `${color}(${text})`,
-  styledSymbol: (symbol, color) => `${color}:${symbol}`,
-  spinnerFrames: ["frame-0", "frame-1"],
-  format: strictDouble<Theme["format"]>("Theme.format", { bracketLeft: "[", bracketRight: "]" }),
-  sep: strictDouble<Theme["sep"]>("Theme.sep", { dot: " | " }),
-});
+const fg = (color: string, value: string) => `${color}(${value})`;
+const symbol = (key: string) => key;
+const themes = [
+  { host: "OMP 18", theme: { fg, symbol } },
+  { host: "OMP 19.2", theme: { fg, symbols: { symbol } } },
+];
 
 /** SAFETY: the tested execute functions do not read ExtensionContext. */
 const unusedContext = {} as ExtensionContext;
@@ -84,10 +74,18 @@ async function text(name: string, params: unknown): Promise<string> {
   return ((await run(name, params)).content[0] as { text: string }).text;
 }
 
-async function statusLine(name: string, args: Record<string, unknown>): Promise<string> {
+async function statusLine(
+  name: string,
+  args: Record<string, unknown>,
+  theme: (typeof themes)[number]["theme"],
+): Promise<string> {
   const tool = requireTool((await registerExtensionTools()).tools, name);
-  const drawn = tool.renderCall?.(args as never, { expanded: false, isPartial: false }, theme);
-  return (drawn as unknown as CapturedText).text;
+  const drawn = tool.renderCall?.(
+    args as never,
+    { expanded: false, isPartial: false },
+    theme as unknown as Theme,
+  );
+  return drawn?.render(120).join("\n") ?? "";
 }
 
 afterEach(() => {
@@ -171,33 +169,35 @@ describe("maps OMP extension", () => {
     expect(result).toContain("[googlemaps] error: Authentication failed for googlemaps");
   });
 
-  it.each([
-    ["maps_providers", {}, "list"],
-    ["maps_geocode", { query: "Złota 44" }, "Złota 44"],
-    ["maps_address_geocode", { road: "Złota", city: "Warszawa" }, "Złota, Warszawa"],
-    ["maps_address_geocode", {}, "empty address"],
-    ["maps_reverse", { latitude: 52.23, longitude: 21.01 }, "52.23, 21.01"],
-    [
-      "maps_distance",
-      { from: { latitude: 0, longitude: 0 }, to: { latitude: 0, longitude: 1 } },
-      "0,0 to 0,1",
-    ],
-    ["maps_convert", { input: "KO02mf" }, "KO02mf"],
-  ] as const)("draws the call of %s on the status line", async (name, args, summary) => {
-    const definition = mapsTools.find((tool) => tool.name === name);
+  describe.each(themes)("$host call rows", ({ theme }) => {
+    it.each([
+      ["maps_providers", {}, "list"],
+      ["maps_geocode", { query: "Złota 44" }, "Złota 44"],
+      ["maps_address_geocode", { road: "Złota", city: "Warszawa" }, "Złota, Warszawa"],
+      ["maps_address_geocode", {}, "empty address"],
+      ["maps_reverse", { latitude: 52.23, longitude: 21.01 }, "52.23, 21.01"],
+      [
+        "maps_distance",
+        { from: { latitude: 0, longitude: 0 }, to: { latitude: 0, longitude: 1 } },
+        "0,0 to 0,1",
+      ],
+      ["maps_convert", { input: "KO02mf" }, "KO02mf"],
+    ] as const)("draws the call of %s on the status line", async (name, args, summary) => {
+      const definition = mapsTools.find((tool) => tool.name === name);
 
-    await expect(statusLine(name, args)).resolves.toBe(
-      `success:status.done accent(${definition?.title}): muted(${summary})`,
-    );
-  });
+      await expect(statusLine(name, args, theme)).resolves.toBe(
+        `success(status.done) accent(${definition?.title}): muted(${summary})`,
+      );
+    });
 
-  it("strips terminal control sequences from model arguments on the status line", async () => {
-    const ESC = String.fromCodePoint(27);
-    const BEL = String.fromCodePoint(7);
+    it("strips terminal control sequences from model arguments on the status line", async () => {
+      const ESC = String.fromCodePoint(27);
+      const BEL = String.fromCodePoint(7);
 
-    await expect(
-      statusLine("maps_geocode", { query: `evil${ESC}[31mred${BEL}bell\nnext` }),
-    ).resolves.toBe("success:status.done accent(Geocode a Place): muted(evilred bell next)");
+      await expect(
+        statusLine("maps_geocode", { query: `evil${ESC}[31mred${BEL}bell\nnext` }, theme),
+      ).resolves.toBe("success(status.done) accent(Geocode a Place): muted(evilred bell next)");
+    });
   });
 
   it("lists providers without model or network access, keeping line structure", async () => {
