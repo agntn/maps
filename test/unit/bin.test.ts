@@ -175,9 +175,6 @@ function refusal(text: string) {
 }
 
 const restart = refusal("src/ changed under this server, restart it to load the new code");
-const dropped = refusal(
-  "src/ changed during this call, so its answer was dropped. Restart the server and ask again",
-);
 
 describe.skipIf(!existsSync(join(root, "dist/cli.mjs")))("maps mcp from the built bin", () => {
   it("serves the live source inside a checkout", () => {
@@ -303,9 +300,31 @@ describe.skipIf(!existsSync(join(root, "dist/cli.mjs")))("maps mcp from the buil
     expect(await client.callTool({ name: "maps_providers", arguments: {} })).toEqual(restart);
   });
 
-  it("drops the answer of a call a pull landed in", async () => {
-    const { client } = await checkoutServer(before(pull));
+  it("drops the answer when src/ changes during a call", async () => {
+    const { client, checkout } = await checkoutServer(before(pull));
 
-    expect(await client.callTool({ name: "maps_providers", arguments: {} })).toEqual(dropped);
+    expect(await client.callTool({ name: "maps_providers", arguments: {} })).toEqual(restart);
+    expect(existsSync(join(checkout, "src/pulled.ts"))).toBe(true);
+  });
+
+  it("forwards progress while the restart guard is active", async () => {
+    const { client } = await checkoutServer({
+      "tools.ts": (source) =>
+        source.replace(
+          "async () => (await loadOperations()).providers()",
+          `async (_, { progress }) => {
+            progress?.("Loading providers");
+            return (await loadOperations()).providers();
+          }`,
+        ),
+    });
+    const updates: unknown[] = [];
+    const result = await client.callTool(
+      { name: "maps_providers", arguments: {} },
+      { onprogress: (update) => updates.push(update) },
+    );
+
+    expect(updates).toEqual([{ progress: 1, message: "Loading providers" }]);
+    expect(result).not.toHaveProperty("isError");
   });
 });
