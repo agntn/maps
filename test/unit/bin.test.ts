@@ -223,6 +223,39 @@ describe.skipIf(!existsSync(join(root, "dist/cli.mjs")))("maps mcp from the buil
     });
   });
 
+  it.each(builds)("keeps MCP 2026 after a bare roots notification, from the $from", ({ extra }) => {
+    const params = {
+      _meta: {
+        "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+        "io.modelcontextprotocol/clientInfo": { name: "maps-test", version: "1.0.0" },
+        "io.modelcontextprotocol/clientCapabilities": { elicitation: { form: {} } },
+      },
+    };
+    const input = [
+      { id: 1, method: "server/discover", params },
+      { method: "notifications/roots/list_changed", params: {} },
+      { id: 2, method: "tools/list", params },
+    ]
+      .map((message) => JSON.stringify({ jsonrpc: "2.0", ...message }))
+      .join("\n");
+    const { status, stdout } = spawnSync(process.execPath, [join(root, "dist/cli.mjs"), "mcp"], {
+      encoding: "utf8",
+      env: { ...env, ...extra },
+      input: `${input}\n`,
+      timeout: 20_000,
+    });
+
+    expect(status).toBe(0);
+    const replies = stdout
+      .trim()
+      .split("\n")
+      .map((line): unknown => JSON.parse(line));
+    expect(replies).toMatchObject([
+      { id: 1, result: { resultType: "complete" } },
+      { id: 2, result: { resultType: "complete", tools: toolNames.map((name) => ({ name })) } },
+    ]);
+  });
+
   it.each(builds)("lets a client pinned to 2026 listen, from the $from", async ({ extra }) => {
     const client = await connect({ pin: "2026-07-28" }, extra);
 
