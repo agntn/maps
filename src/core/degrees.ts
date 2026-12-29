@@ -79,6 +79,11 @@ function axisFromTokens(tokens: readonly Token[], input: string): Axis {
   const numbers: string[] = [];
   let expected = 0;
   for (const token of tokens) {
+    if (token.kind === "separator") {
+      throw new InvalidInputError(
+        `Use a dot for decimals and a comma or semicolon between axes in "${input}"`,
+      );
+    }
     if (token.kind === "number") numbers.push(token.text);
     if (token.kind === "unit") {
       const position = ["degree", "minute", "second"].indexOf(token.unit);
@@ -94,6 +99,38 @@ function axisFromTokens(tokens: readonly Token[], input: string): Axis {
 }
 
 /**
+ * Only the gap between axes can hold a separator: `N 52, E 21` or `52N, 21E`.
+ *
+ * @param tokens - The coordinate pair.
+ * @param letters - Positions of the two hemisphere letters.
+ * @param input - Original text for errors.
+ * @returns {[Axis, Axis]} Both labelled angles in input order.
+ */
+function labelledAxes(
+  tokens: readonly Token[],
+  letters: readonly [number, number],
+  input: string,
+): [Axis, Axis] {
+  const [first, second] = letters;
+  const prefix = first === 0;
+  if (!prefix && second !== tokens.length - 1) {
+    throw new InvalidInputError(
+      `Put hemisphere letters all before or all after the numbers in "${input}"`,
+    );
+  }
+  const boundary = prefix ? second - 1 : first + 1;
+  const skip = tokens[boundary]?.kind === "separator" ? 1 : 0;
+  const left = prefix ? tokens.slice(1, second - skip) : tokens.slice(0, first);
+  const right = prefix ? tokens.slice(second + 1) : tokens.slice(first + 1 + skip, second);
+  const a = tokens[first] as Token & { kind: "hemisphere" };
+  const b = tokens[second] as Token & { kind: "hemisphere" };
+  return [
+    { ...axisFromTokens(left, input), hemisphere: a.letter },
+    { ...axisFromTokens(right, input), hemisphere: b.letter },
+  ];
+}
+
+/**
  * Split the token stream into two axes, by hemisphere letters when there are any.
  *
  * @param tokens - Every token of the text.
@@ -103,29 +140,7 @@ function axisFromTokens(tokens: readonly Token[], input: string): Axis {
 function splitAxes(tokens: readonly Token[], input: string): [Axis, Axis] {
   const letters = tokens.flatMap((token, index) => (token.kind === "hemisphere" ? [index] : []));
   if (letters.length === 2) {
-    const [first, second] = letters as [number, number];
-    const prefix = first === 0;
-    const suffix = second === tokens.length - 1;
-    if (!prefix && !suffix) {
-      throw new InvalidInputError(
-        `Put hemisphere letters all before or all after the numbers in "${input}"`,
-      );
-    }
-    const ranges: Array<[number, number]> = prefix
-      ? [
-          [1, second],
-          [second + 1, tokens.length],
-        ]
-      : [
-          [0, first],
-          [first + 1, second],
-        ];
-    const axes = ranges.map(([start, end], index) => {
-      const letterToken = tokens[letters[index] as number] as Token & { kind: "hemisphere" };
-      const part = tokens.slice(start, end).filter((token) => token.kind !== "separator");
-      return { ...axisFromTokens(part, input), hemisphere: letterToken.letter };
-    });
-    return [axes[0] as Axis, axes[1] as Axis];
+    return labelledAxes(tokens, letters as [number, number], input);
   }
   if (letters.length > 0) {
     throw new InvalidInputError(`Expected one N/S and one E/W letter in "${input}"`);

@@ -131,7 +131,7 @@ Have address parts? Use `provider.geocodeAddress()`. Coordinates? `provider.reve
 
 Coming from 0.1.0? The two reverse helpers take one point instead of two numbers. Pass the heading and display options together in `formatLocations(locations, { providerName, query, raw })`. For HTTP failures, use `new HTTPError(statusCode, url, { body, provider })`.
 
-Coordinates in some other notation? `convertCoordinates("34U EC 0083 8658")` reads it and writes the rest.
+Coordinates in some other notation? `convertCoordinates("34U EC 0083 8658")` reads it and writes the rest. Write `N 52.5, E 21.5` with decimal points. The comma goes between axes. Half a degree is thirty minutes, not five.
 
 Following one compass bearing? `rhumbDistanceBetween(from, to)` gives meters and `rhumbBearingBetween(from, to)` gives degrees from true north.
 
