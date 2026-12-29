@@ -342,6 +342,18 @@ describe("Maps MCP server", () => {
     expect(text).toBe("Distance: 111.20 km (111195 m)\nBearing: 90°");
   });
 
+  it("reports no travel between two names for the same meridian at the equator", async () => {
+    const client = await connectTestClient();
+    const result = await client.callTool({
+      name: "maps_distance",
+      arguments: {
+        from: { latitude: 0, longitude: 180 },
+        to: { latitude: 0, longitude: -180 },
+      },
+    });
+    expect(answer(result)).toBe("Distance: 0 m\nBearing: 0°");
+  });
+
   it("measures along a rhumb line when the path asks for one", async () => {
     const client = await connectTestClient();
     const points = { from: { latitude: 35, longitude: 45 }, to: { latitude: 35, longitude: 135 } };

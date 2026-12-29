@@ -106,6 +106,31 @@ describe("distanceBetween", () => {
   });
 });
 
+describe("equivalent longitudes", () => {
+  it.each([
+    [45, 180, -180],
+    [45, -180, 180],
+    [90, 30, 120],
+    [-90, 30, 120],
+  ])("stays put at latitude %d from %d to %d", (latitude, start, end) => {
+    const from = { latitude, longitude: start };
+    const to = { latitude, longitude: end };
+    expect(distanceBetween(from, to)).toBe(0);
+    expect(bearingBetween(from, to)).toBe(0);
+    expect(rhumbDistanceBetween(from, to)).toBe(0);
+    expect(rhumbBearingBetween(from, to)).toBe(0);
+  });
+
+  it("keeps a short crossing just off the antimeridian", () => {
+    const from = { latitude: 0, longitude: 180 - 2 ** -45 };
+    const to = { latitude: 0, longitude: -180 };
+    expect(distanceBetween(from, to)).toBeGreaterThan(0);
+    expect(rhumbDistanceBetween(from, to)).toBeGreaterThan(0);
+    expect(bearingBetween(from, to)).toBe(90);
+    expect(rhumbBearingBetween(to, from)).toBe(270);
+  });
+});
+
 describe("bearingBetween", () => {
   it("points at the cardinal directions exactly", () => {
     expect(bearingBetween({ latitude: 0, longitude: 0 }, { latitude: 0, longitude: 90 })).toBe(90);
