@@ -95,7 +95,7 @@ Cell: 42.5830078125..42.626953125 lat, -5.625..-5.5810546875 lon
   mgrs        30T TN 86471 20234
 ```
 
-`ezs42` isn't a point. It's a box about 4.9 km tall on the edge of León. So you get the cell, and every other format describes its middle. No format flag needed. Maps reads the shape. A lowercase `jn58td` fits both a geohash and a locator, though. Then it asks.
+`ezs42` isn't a point. It's a box about 4.9 km tall on the edge of León. So you get the cell, and every other format describes its middle. Maps asks when two formats fit, like `jn58td` (locator or geohash). For `52n21e`, use `--from decimal` for Poland or `--from geohash` for Antarctica.
 
 ### Commands
 
