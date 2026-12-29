@@ -31,6 +31,10 @@ describe("degrees", () => {
     ["52.2297, 21.0122", "decimal"],
     ["52.2297 21.0122", "decimal"],
     ["52.2297N 21.0122E", "decimal"],
+    ["52.2297N, 21.0122E", "decimal"],
+    ["E 21.0122; N 52.2297", "decimal"],
+    ["N 52° 13.782, E 021° 00.732", "ddm"],
+    ["21°0′43.92″E; 52°13′46.92″N", "dms"],
     ["E 21.0122 N 52.2297", "decimal"],
     ["N 52° 13.782 E 021° 00.732", "ddm"],
     ["52 13.782, 21 0.732", "ddm"],
@@ -63,6 +67,14 @@ describe("degrees", () => {
   ])("rejects %s", (input, reason) => {
     expect(() => parseDegrees(input)).toThrow(reason);
   });
+
+  it.each(["N 52,5 E 21,5", "52,5N 21,5E", "52N,,21E", "N 52;5 E 21 5"])(
+    "does not turn punctuation inside an axis into minutes: %s",
+    (input) => {
+      expect(detectCoordinateFormats(input)).toEqual([]);
+      expect(() => decodeCoordinates(input)).toThrow("Use a dot for decimals");
+    },
+  );
 
   it("carries rounded seconds and minutes into the next unit", () => {
     expect(formatDms({ latitude: 51.99999, longitude: 20.99999 }, 0)).toBe(`52°0'0"N 21°0'0"E`);
