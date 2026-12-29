@@ -78,6 +78,22 @@ export function assertCoordinates(latitude: number, longitude: number, provider?
 }
 
 /**
+ * Signed longitude step between valid points, in degrees. At the seam, adding the two
+ * gaps keeps a short crossing that subtracting a full turn would round away.
+ *
+ * @param from - Start point.
+ * @param to - End point.
+ * @returns {number} The shorter step, zero at a shared pole.
+ */
+function longitudeStep(from: GeoPoint, to: GeoPoint): number {
+  if (from.latitude === to.latitude && Math.abs(from.latitude) === 90) return 0;
+  const delta = to.longitude - from.longitude;
+  if (delta > 180) return to.longitude - 180 - (from.longitude + 180);
+  if (delta < -180) return 180 - from.longitude + (to.longitude + 180);
+  return delta;
+}
+
+/**
  * Great-circle distance in meters between two WGS 84 points.
  *
  * Haversine on the IUGG mean sphere: within about 0.5% of the ellipsoidal distance, which is
@@ -97,7 +113,7 @@ export function assertCoordinates(latitude: number, longitude: number, provider?
 export function distanceBetween(from: GeoPoint, to: GeoPoint): number {
   assertCoordinates(from.latitude, from.longitude);
   assertCoordinates(to.latitude, to.longitude);
-  const longitude = Math.abs(to.longitude - from.longitude);
+  const longitude = Math.abs(longitudeStep(from, to));
   const scale = cosLatitude(from.latitude) * cosLatitude(to.latitude);
   const a =
     Math.sin(toRadians(to.latitude - from.latitude) / 2) ** 2 +
@@ -123,7 +139,7 @@ export function distanceBetween(from: GeoPoint, to: GeoPoint): number {
 export function bearingBetween(from: GeoPoint, to: GeoPoint): number {
   assertCoordinates(from.latitude, from.longitude);
   assertCoordinates(to.latitude, to.longitude);
-  const deltaLongitude = toRadians(to.longitude - from.longitude);
+  const deltaLongitude = toRadians(longitudeStep(from, to));
   const y = Math.sin(deltaLongitude) * Math.cos(toRadians(to.latitude));
   const x =
     Math.cos(toRadians(from.latitude)) * Math.sin(toRadians(to.latitude)) -
@@ -172,11 +188,9 @@ function mercatorStep(from: number, to: number): number {
 function rhumbSteps(from: GeoPoint, to: GeoPoint): RhumbSteps {
   assertCoordinates(from.latitude, from.longitude);
   assertCoordinates(to.latitude, to.longitude);
-  const longitude = toRadians(to.longitude - from.longitude);
   return {
     latitude: toRadians(to.latitude - from.latitude),
-    longitude:
-      Math.abs(longitude) > Math.PI ? longitude - Math.sign(longitude) * 2 * Math.PI : longitude,
+    longitude: toRadians(longitudeStep(from, to)),
     stretched: mercatorStep(from.latitude, to.latitude),
   };
 }
