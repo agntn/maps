@@ -2,6 +2,8 @@ import oxfmt from "@agntn/ox/oxfmt";
 import oxlint from "@agntn/ox/oxlint";
 import { defineConfig } from "vite-plus";
 
+const [severity, options] = oxlint.rules["typescript/prefer-readonly-parameter-types"];
+
 /** Lint, format and test run on Vite+. The build stays on obuild (`build.config.ts`). */
 export default defineConfig({
   fmt: { ...oxfmt, ignorePatterns: ["dist"] },
@@ -10,9 +12,11 @@ export default defineConfig({
     rules: {
       ...oxlint.rules,
       "typescript/prefer-readonly-parameter-types": [
-        "error",
+        severity,
         {
+          ...options,
           allow: [
+            ...options.allow,
             /** Public types and the provider itself. An internal type gets `readonly` instead. */
             {
               from: "file",
@@ -38,8 +42,6 @@ export default defineConfig({
                 "What3wordsOptions",
               ],
             },
-            /** Lib types the rule reads as mutable whatever wraps them. */
-            { from: "lib", name: ["AbortSignal", "Response"] },
             {
               from: "package",
               name: ["ExtensionAPI"],
@@ -47,7 +49,6 @@ export default defineConfig({
             },
             { from: "package", name: ["ExtensionAPI"], package: "@oh-my-pi/pi-coding-agent" },
           ],
-          ignoreInferredTypes: true,
         },
       ],
     },

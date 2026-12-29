@@ -8,7 +8,7 @@ import {
   serializeOutcomes,
 } from "../../src/core/all.ts";
 import { AuthError, InvalidInputError, RateLimitError } from "../../src/core/errors.ts";
-import { formatGeocodeAll, formatReverseAll } from "../../src/core/format.ts";
+import { formatGeocodeAll, formatLocations, formatReverseAll } from "../../src/core/format.ts";
 import { Provider, type ProviderConstructor } from "../../src/core/provider.ts";
 import { create, getDefaultURL, register } from "../../src/core/registry.ts";
 import type { GeoLocation, ProviderCapabilities } from "../../src/core/types.ts";
@@ -92,12 +92,18 @@ describe("geocodeAddressAll", () => {
   });
 });
 
+it("names the provider and query even when the search comes up empty", () => {
+  expect(formatLocations([], { providerName: "openstreetmap", query: "Atlantis" })).toBe(
+    '[openstreetmap] No matches for "Atlantis"',
+  );
+});
+
 describe("reverseAll", () => {
   it("compares reverse results across configured providers", async () => {
     vi.stubEnv("GOOGLE_MAPS_API_KEY", "test-key");
     stubRoutedFetch();
 
-    const outcomes = await reverseAll(52.23, 21.01);
+    const outcomes = await reverseAll({ latitude: 52.23, longitude: 21.01 });
 
     expect(outcomes[0]?.result?.displayName).toBe("Warszawa (OSM)");
     expect(outcomes[1]?.result?.displayName).toBe("Warsaw (Google)");
@@ -111,7 +117,7 @@ describe("reverseAll", () => {
     vi.stubEnv("GOOGLE_MAPS_API_KEY", "test-key");
     const fetch = stubRoutedFetch();
 
-    const outcomes = await reverseAll(95, 0);
+    const outcomes = await reverseAll({ latitude: 95, longitude: 0 });
 
     expect(outcomes.every((outcome) => outcome.error?.name === "InvalidInputError")).toBe(true);
     expect(fetch).not.toHaveBeenCalled();
@@ -161,7 +167,9 @@ describe("fallback", () => {
   it("propagates invalid input immediately instead of trying another provider", async () => {
     const fetch = stubRoutedFetch();
 
-    await expect(reverseWithFallback(95, 0)).rejects.toBeInstanceOf(InvalidInputError);
+    await expect(reverseWithFallback({ latitude: 95, longitude: 0 })).rejects.toBeInstanceOf(
+      InvalidInputError,
+    );
     expect(fetch).not.toHaveBeenCalled();
   });
 });
@@ -234,7 +242,10 @@ describe("cancellation", () => {
       "geocodeAddressAll",
       (signal: AbortSignal) => geocodeAddressAll({ city: "Warszawa" }, {}, signal),
     ],
-    ["reverseAll", (signal: AbortSignal) => reverseAll(52.23, 21.01, {}, signal)],
+    [
+      "reverseAll",
+      (signal: AbortSignal) => reverseAll({ latitude: 52.23, longitude: 21.01 }, {}, signal),
+    ],
   ])("cancels every request of %s", async (_name, run) => {
     vi.stubEnv("GOOGLE_MAPS_API_KEY", "test-key");
     const signals = stubPendingFetch();

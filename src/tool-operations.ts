@@ -136,7 +136,7 @@ export async function geocode(
     name = fallback.provider;
     locations = fallback.result;
   }
-  return answer(formatLocations(name, query, locations, view), {
+  return answer(formatLocations(locations, { providerName: name, query, ...view }), {
     provider: name,
     locations: trimLocations(locations, view.raw),
   });
@@ -173,7 +173,7 @@ export async function geocodeAddress(
     name = fallback.provider;
     locations = fallback.result;
   }
-  return answer(formatLocations(name, label, locations, view), {
+  return answer(formatLocations(locations, { providerName: name, query: label, ...view }), {
     provider: name,
     locations: trimLocations(locations, view.raw),
   });
@@ -190,7 +190,7 @@ export async function reverse(
     granularity: params.granularity as ReverseGranularity | undefined,
   };
   if (isAllProviders(params.provider)) {
-    const outcomes = await reverseAll(latitude, longitude, options, signal);
+    const outcomes = await reverseAll(params, options, signal);
     const comparison = serializeOutcomes(outcomes, (found) => trimLocation(found, view.raw));
     return answer(formatReverseAll(outcomes, view), { comparison });
   }
@@ -201,7 +201,7 @@ export async function reverse(
     name = selected.name;
     location = await requireOperation(selected.provider, "reverse")(latitude, longitude, options);
   } else {
-    const fallback = await reverseWithFallback(latitude, longitude, options, signal);
+    const fallback = await reverseWithFallback(params, options, signal);
     name = fallback.provider;
     location = fallback.result;
   }

@@ -38,7 +38,11 @@ export class HTTPError extends MapsError {
   /** Response body, redacted in case the server echoes the request URL. */
   readonly body?: string;
 
-  constructor(statusCode: number, url: string, body?: string, provider?: string) {
+  constructor(
+    statusCode: number,
+    url: string,
+    { body, provider }: { readonly body?: string; readonly provider?: string } = {},
+  ) {
     super(`HTTP ${statusCode} from ${url}`, provider);
     this.statusCode = statusCode;
     if (body !== undefined) this.body = sanitizeUrl(body);
@@ -234,7 +238,10 @@ function transport(failure: Failure): MapsError | undefined {
   if (!(status > 0 || url || TRANSPORT_HINTS.some((hint) => lower.includes(hint)))) {
     return undefined;
   }
-  return new HTTPError(status, url ?? "unknown", failure.body ?? failure.message, failure.provider);
+  return new HTTPError(status, url ?? "unknown", {
+    body: failure.body ?? failure.message,
+    provider: failure.provider,
+  });
 }
 
 /** First match wins, so a 404 is never read as a plain HTTP error. */

@@ -45,11 +45,11 @@ describe("URL sanitization", () => {
   });
 
   it("redacts secret params in HTTPError url and body", () => {
-    const error = new HTTPError(
-      500,
-      "https://api.example/x?apiKey=sekret&x=1",
-      "denied for ?token=sekret",
-    );
+    const error = new HTTPError(500, "https://api.example/x?apiKey=sekret&x=1", {
+      body: "denied for ?token=sekret",
+      provider: "example",
+    });
+    expect(error.provider).toBe("example");
     expect(error.message).toContain("apiKey=REDACTED");
     expect(error.rawUrl).toContain("apiKey=REDACTED");
     expect(error.body).toContain("token=REDACTED");

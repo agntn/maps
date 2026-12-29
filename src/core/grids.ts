@@ -10,19 +10,11 @@ export interface GridCell {
   bounds: BoundingBox;
 }
 
-/**
- * A cell from its edges.
- *
- * @param south - Southern edge.
- * @param west - Western edge.
- * @param north - Northern edge.
- * @param east - Eastern edge.
- * @returns {GridCell} The box and its middle.
- */
-function cell(south: number, west: number, north: number, east: number): GridCell {
+function cell(bounds: BoundingBox): GridCell {
+  const { south, north, west, east } = bounds;
   return {
     center: { latitude: (south + north) / 2, longitude: (west + east) / 2 },
-    bounds: { south, north, west, east },
+    bounds,
   };
 }
 
@@ -125,12 +117,12 @@ export function decodeGeohash(code: string): GridCell {
       even = !even;
     }
   }
-  return cell(
-    latitude[0] as number,
-    longitude[0] as number,
-    latitude[1] as number,
-    longitude[1] as number,
-  );
+  return cell({
+    south: latitude[0] as number,
+    north: latitude[1] as number,
+    west: longitude[0] as number,
+    east: longitude[1] as number,
+  });
 }
 
 /** Maidenhead divisions per pair, counted in the finest unit so the math stays in integers. */
@@ -203,12 +195,12 @@ export function decodeMaidenhead(locator: string): GridCell {
   }
   const west = (x / MAIDENHEAD_FINEST) * 360 - 180;
   const south = (y / MAIDENHEAD_FINEST) * 180 - 90;
-  return cell(
+  return cell({
     south,
+    north: south + (unit / MAIDENHEAD_FINEST) * 180,
     west,
-    south + (unit / MAIDENHEAD_FINEST) * 180,
-    west + (unit / MAIDENHEAD_FINEST) * 360,
-  );
+    east: west + (unit / MAIDENHEAD_FINEST) * 360,
+  });
 }
 
 /** Open Location Code constants, named as in the specification. */
@@ -400,7 +392,7 @@ function decodeFullPlusCode(code: string): GridCell & { length: number } {
   }
   const south = latitude / PLUS_PAIR_PRECISION + gridLatitude / PLUS_LAT_PRECISION;
   const west = longitude / PLUS_PAIR_PRECISION + gridLongitude / PLUS_LNG_PRECISION;
-  const result = cell(south, west, south + latitudeSize, west + longitudeSize);
+  const result = cell({ south, north: south + latitudeSize, west, east: west + longitudeSize });
   result.center = {
     latitude: Math.min(result.center.latitude, 90),
     longitude: Math.min(result.center.longitude, 180),

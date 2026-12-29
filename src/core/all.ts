@@ -1,5 +1,6 @@
 /** Parallel fan-out over every registered provider, for side-by-side comparison. */
 
+import type { GeoPoint } from "./coordinates.ts";
 import type { Provider } from "./provider.ts";
 import type { GeoAddress, GeoLocation, GeocodeOptions, ReverseOptions } from "./types.ts";
 import {
@@ -99,20 +100,19 @@ export function geocodeAddressAll(
 }
 
 /**
- * Reverse-geocode one coordinate pair on every registered provider in parallel.
+ * Ask every provider about the same point. One failure doesn't cancel the rest.
  *
- * @param latitude - Latitude in decimal degrees.
- * @param longitude - Longitude in decimal degrees.
+ * @param point - Coordinates in decimal degrees.
  * @param options - Language and granularity.
  * @param signal - Cancels every request.
  * @returns {Promise<ProviderOutcome<GeoLocation>[]>} One outcome per provider.
  */
 export function reverseAll(
-  latitude: number,
-  longitude: number,
+  point: GeoPoint,
   options?: ReverseOptions,
   signal?: AbortSignal,
 ): Promise<ProviderOutcome<GeoLocation>[]> {
+  const { latitude, longitude } = point;
   return runAll(
     (provider) => requireOperation(provider, "reverse")(latitude, longitude, options),
     signal,
@@ -220,20 +220,19 @@ export function geocodeAddressWithFallback(
 }
 
 /**
- * Reverse-geocoding variant of `geocodeWithFallback`.
+ * Try providers in order until one puts a name to the point.
  *
- * @param latitude - Latitude in decimal degrees.
- * @param longitude - Longitude in decimal degrees.
+ * @param point - Coordinates in decimal degrees.
  * @param options - Language and granularity.
  * @param signal - Cancels the request in flight.
  * @returns {Promise<{ provider: string; result: GeoLocation }>} The place and who found it.
  */
 export function reverseWithFallback(
-  latitude: number,
-  longitude: number,
+  point: GeoPoint,
   options?: ReverseOptions,
   signal?: AbortSignal,
 ): Promise<{ provider: string; result: GeoLocation }> {
+  const { latitude, longitude } = point;
   return runWithFallback(
     (provider) => requireOperation(provider, "reverse")(latitude, longitude, options),
     signal,
