@@ -82,7 +82,7 @@ export function assertCoordinates(latitude: number, longitude: number, provider?
  *
  * Haversine on the IUGG mean sphere: within about 0.5% of the ellipsoidal distance, which is
  * plenty for "how far apart are these places" questions. Runs locally - no provider involved.
- * Clamps roundoff above 1 near antipodes to keep the inverse sine in range.
+ * Beyond a quarter turn, measure the gap to the antipode before it rounds away.
  *
  * @example
  *   ```ts
@@ -97,14 +97,17 @@ export function assertCoordinates(latitude: number, longitude: number, provider?
 export function distanceBetween(from: GeoPoint, to: GeoPoint): number {
   assertCoordinates(from.latitude, from.longitude);
   assertCoordinates(to.latitude, to.longitude);
-  const deltaLatitude = toRadians(to.latitude - from.latitude);
-  const deltaLongitude = toRadians(to.longitude - from.longitude);
+  const longitude = Math.abs(to.longitude - from.longitude);
+  const scale = cosLatitude(from.latitude) * cosLatitude(to.latitude);
   const a =
-    Math.sin(deltaLatitude / 2) ** 2 +
-    Math.cos(toRadians(from.latitude)) *
-      Math.cos(toRadians(to.latitude)) *
-      Math.sin(deltaLongitude / 2) ** 2;
-  return 2 * EARTH_RADIUS_METERS * Math.asin(Math.sqrt(Math.min(1, a)));
+    Math.sin(toRadians(to.latitude - from.latitude) / 2) ** 2 +
+    scale * Math.sin(toRadians(longitude) / 2) ** 2;
+  if (a <= 0.5) return 2 * EARTH_RADIUS_METERS * Math.asin(Math.sqrt(a));
+
+  const gap =
+    Math.sin(toRadians(to.latitude + from.latitude) / 2) ** 2 +
+    scale * Math.sin(toRadians(180 - longitude) / 2) ** 2;
+  return EARTH_RADIUS_METERS * (Math.PI - 2 * Math.asin(Math.sqrt(gap)));
 }
 
 /**

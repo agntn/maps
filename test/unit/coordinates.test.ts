@@ -81,12 +81,19 @@ describe("distanceBetween", () => {
     expect(meters).toBeCloseTo(20015114.4, 0);
   });
 
-  it("keeps nearly antipodal distances finite despite rounding", () => {
+  it("preserves the last millimeters along opposite meridians", () => {
     const from = { latitude: 49.03965844307095, longitude: -120.07562443614006 };
     const to = { latitude: -49.03965845245431, longitude: 59.92437556385994 };
     const meters = distanceBetween(from, to);
-    expect(meters).toBeCloseTo(20015114.442, 0);
+    expect(meters).toBeCloseTo(20015114.440993, 5);
     expect(distanceBetween(to, from)).toBe(meters);
+  });
+
+  it.each([179.999999, 180.000001])("measures an equatorial arc of %d degrees", (span) => {
+    const from = { latitude: 0, longitude: -90 };
+    const to = { latitude: 0, longitude: span - 90 };
+    expect(distanceBetween(from, to)).toBeCloseTo(20015114.330841, 5);
+    expect(distanceBetween(to, from)).toBeCloseTo(20015114.330841, 5);
   });
 
   it("rejects out-of-range points before computing", () => {

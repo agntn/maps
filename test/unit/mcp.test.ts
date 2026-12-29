@@ -313,6 +313,20 @@ describe("Maps MCP server", () => {
     expect(text).toBe("Distance: 20015.11 km (20015114 m)\nBearing: 180°");
   });
 
+  it("rounds the equatorial arc to the nearest meter near the antipode", async () => {
+    const client = await connectTestClient();
+    const text = answer(
+      await client.callTool({
+        name: "maps_distance",
+        arguments: {
+          from: { latitude: 0, longitude: 0 },
+          to: { latitude: 0, longitude: 179.99999154 },
+        },
+      }),
+    );
+    expect(text).toContain("(20015114 m)");
+  });
+
   it("computes a distance locally without any provider or network", async () => {
     const client = await connectTestClient();
 
