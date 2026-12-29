@@ -138,6 +138,21 @@ export function assertCoordinateFormat(value: string): asserts value is Coordina
 }
 
 /**
+ * Grid codes can overlap. Keep every match until the caller picks one.
+ *
+ * @param text - Trimmed input.
+ * @returns {CoordinateFormat[]} Matching grid formats.
+ */
+function gridCandidates(text: string): CoordinateFormat[] {
+  const found: CoordinateFormat[] = [];
+  if (isMgrs(text)) found.push("mgrs");
+  if (/^[A-R]{2}(?:\d{2}(?:[A-X]{2}(?:\d{2}(?:[A-X]{2})?)?)?)?$/i.test(text))
+    found.push("maidenhead");
+  if (/^[0-9b-hjkmnp-z]{1,20}$/.test(text)) found.push("geohash");
+  return found;
+}
+
+/**
  * Formats the text could be in. Only lower case reads as a geohash, so `JN58td` is a locator.
  *
  * @param input - Coordinates as given.
@@ -145,20 +160,18 @@ export function assertCoordinateFormat(value: string): asserts value is Coordina
  */
 export function detectCoordinateFormats(input: string): CoordinateFormat[] {
   const text = readInput(input);
-  const found: CoordinateFormat[] = [];
   if (isWhat3words(text)) return ["what3words"];
   if (isPlusCode(text)) return ["pluscode"];
   if (isUtm(text)) return ["utm"];
-  if (isMgrs(text)) found.push("mgrs");
-  if (/^[A-R]{2}(?:\d{2}(?:[A-X]{2}(?:\d{2}(?:[A-X]{2})?)?)?)?$/i.test(text))
-    found.push("maidenhead");
-  if (/^[0-9b-hjkmnp-z]{1,20}$/.test(text)) found.push("geohash");
-  if (found.length > 0) return found;
+  const found = gridCandidates(text);
+  // A compact pair like 52n21e fits the geohash alphabet too.
+  if (found.length > 0 && !/^(?:[nsew]\d+){2}$|^(?:\d+[nsew]){2}$/.test(text)) return found;
   try {
-    return [parseDegrees(text).notation];
-  } catch {
-    return [];
+    found.push(parseDegrees(text).notation);
+  } catch (error) {
+    if (!(error instanceof InvalidInputError)) throw error;
   }
+  return found;
 }
 
 /**

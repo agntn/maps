@@ -252,6 +252,11 @@ describe("format detection", () => {
     ["0", ["geohash"]],
     ["KO02mf", ["maidenhead"]],
     ["jn58td", ["maidenhead", "geohash"]],
+    ["52n21e", ["geohash", "decimal"]],
+    ["w70s33", ["geohash", "decimal"]],
+    ["52N21E", ["decimal"]],
+    ["91n21e", ["geohash"]],
+    ["n52s21", ["geohash"]],
     ["8FVC2222+22", ["pluscode"]],
     ["CJ+2VX", ["pluscode"]],
     ["34U 500000 5786000", ["utm"]],
@@ -262,6 +267,15 @@ describe("format detection", () => {
     ["hello", []],
   ])("detects %s", (input, formats) => {
     expect(detectCoordinateFormats(input)).toEqual(formats);
+  });
+
+  it("asks before treating a hemisphere pair as a geohash", async () => {
+    await expect(convertCoordinates("52n21e")).rejects.toThrow("reads as geohash or decimal");
+    expect(decodeCoordinates("52n21e", { from: "decimal" }).center).toEqual({
+      latitude: 52,
+      longitude: 21,
+    });
+    expect(decodeCoordinates("52n21e", { from: "geohash" }).center.latitude).toBeLessThan(-89);
   });
 
   it("asks for the format when a code reads two ways", () => {
