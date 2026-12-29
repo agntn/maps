@@ -307,11 +307,13 @@ export function formatDms(point: GeoPoint, decimals = 1): string {
  * @returns {string} The text.
  */
 export function formatDdm(point: GeoPoint, decimals = 3): string {
-  const axis = (value: number, width: number, positive: string, negative: string): string => {
+  const axis = (value: number, hemispheres: "NS" | "EW"): string => {
+    const width = hemispheres === "NS" ? 2 : 3;
     const angle = splitAngle(value, 2, decimals);
     const minutes = angle.minutes.toFixed(decimals).padStart(decimals > 0 ? decimals + 3 : 2, "0");
     const degrees = String(angle.degrees).padStart(width, "0");
-    return `${angle.negative ? negative : positive} ${degrees}° ${minutes}'`;
+    const direction = hemispheres[angle.negative ? 1 : 0];
+    return `${direction} ${degrees}° ${minutes}'`;
   };
-  return `${axis(point.latitude, 2, "N", "S")} ${axis(point.longitude, 3, "E", "W")}`;
+  return `${axis(point.latitude, "NS")} ${axis(point.longitude, "EW")}`;
 }

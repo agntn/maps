@@ -156,9 +156,13 @@ export function toUtm(point: GeoPoint): UtmPosition {
  * @throws {InvalidInputError} When the zone, band or meters are out of range.
  */
 export function fromUtm(position: UtmPosition): GeoPoint {
-  const { zone, band, easting, northing } = checkUtm(position);
-  const point = inverse(zone, band, easting, northing);
-  assertBand(point.latitude, band, 0.5, `UTM position ${zone}${band} ${easting} ${northing}`);
+  const checked = checkUtm(position);
+  const { zone, band, easting, northing } = checked;
+  const point = inverse(checked);
+  assertBand(point.latitude, band, {
+    slack: 0.5,
+    what: `UTM position ${zone}${band} ${easting} ${northing}`,
+  });
   return point;
 }
 
@@ -200,15 +204,19 @@ function checkUtm(position: UtmPosition): UtmPosition {
 }
 
 /**
- * Throws unless the latitude sits in the band, give or take `slack` degrees.
+ * A grid square can straddle a band edge.
  *
- * @param latitude - Latitude that came out.
- * @param band - Band it should sit in.
- * @param slack - Degrees of tolerance.
- * @param what - The input in words, for the error.
+ * @param latitude - Computed latitude.
+ * @param band - Expected band.
+ * @param options - Tolerance in degrees and the input to name in the error.
  * @throws {InvalidInputError} When the latitude is outside the band.
  */
-function assertBand(latitude: number, band: string, slack: number, what: string): void {
+function assertBand(
+  latitude: number,
+  band: string,
+  options: { readonly slack: number; readonly what: string },
+): void {
+  const { slack, what } = options;
   const south = BANDS.indexOf(band) * 8 - 80;
   const north = band === "X" ? 84 : south + 8;
   if (latitude < south - slack || latitude > north + slack) {
@@ -237,15 +245,13 @@ function longitudeSpan(
 }
 
 /**
- * Krüger's inverse on one zone, with the band deciding only the hemisphere.
+ * Krüger's inverse needs the band only to pick a hemisphere.
  *
- * @param zone - Zone 1 to 60.
- * @param band - Latitude band letter.
- * @param easting - Meters east.
- * @param northing - Meters north.
- * @returns {GeoPoint} The point.
+ * @param position - Zone, band and meters.
+ * @returns {GeoPoint} The point in decimal degrees.
  */
-function inverse(zone: number, band: string, easting: number, northing: number): GeoPoint {
+function inverse(position: UtmPosition): GeoPoint {
+  const { zone, band, easting, northing } = position;
   const south = band < "N";
   const xi = (northing - (south ? FALSE_NORTHING_SOUTH : 0)) / (SCALE * RECTIFYING_RADIUS);
   const eta = (easting - FALSE_EASTING) / (SCALE * RECTIFYING_RADIUS);
@@ -454,14 +460,16 @@ export function decodeMgrs(text: string): { center: GeoPoint; bounds: BoundingBo
   let northing = rowNorthing;
   while (northing < lowest) northing += 2_000_000;
 
+  const at = (east: number, north: number) =>
+    inverse({ zone, band, easting: east, northing: north });
   const corners = [
-    [easting, northing],
-    [easting + size, northing],
-    [easting, northing + size],
-    [easting + size, northing + size],
-  ].map(([east, north]) => inverse(zone, band, east as number, north as number));
-  const center = inverse(zone, band, easting + size / 2, northing + size / 2);
-  assertBand(center.latitude, band, 1, `MGRS square ${letters} in zone ${zone}`);
+    at(easting, northing),
+    at(easting + size, northing),
+    at(easting, northing + size),
+    at(easting + size, northing + size),
+  ];
+  const center = at(easting + size / 2, northing + size / 2);
+  assertBand(center.latitude, band, { slack: 1, what: `MGRS square ${letters} in zone ${zone}` });
   return {
     center,
     bounds: {

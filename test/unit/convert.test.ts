@@ -127,22 +127,22 @@ describe("Maidenhead", () => {
 
 /** Rows from google/open-location-code test_data, read against the reference encoder. */
 describe("Plus Codes", () => {
-  it.each([
+  it.for([
     [20.3700625, 2.7821875, 10, "7FG49QCJ+2V"],
     [20.3701135, 2.78223535156, 13, "7FG49QCJ+2VXGJ"],
     [47.0000625, 8.0000625, 10, "8FVC2222+22"],
     [-28.1217794010122, -154.066811473758, 15, "5337VWHM+77PR2GR"],
     [37.539669125, -122.375069724, 2, "84000000+"],
     [90, 1, 10, "CFX3X2X2+X2"],
-  ])("encodes %d, %d at %d digits as %s", (latitude, longitude, length, code) => {
+  ] as const)("encodes %d, %d at %d digits as %s", ([latitude, longitude, length, code]) => {
     expect(encodePlusCode({ latitude, longitude }, length)).toBe(code);
   });
 
-  it.each([
+  it.for([
     ["7FG49Q00+", 20.35, 2.75, 20.4, 2.8],
     ["7FG49QCJ+2VX", 20.3701, 2.78221875, 20.370125, 2.78225],
     ["8fwc2345+", 48.005, 8.0575, 48.0075, 8.06],
-  ])("decodes %s to its cell", (code, south, west, north, east) => {
+  ] as const)("decodes %s to its cell", ([code, south, west, north, east]) => {
     const { bounds } = decodePlusCode(code);
     expect(bounds.south).toBeCloseTo(south, 9);
     expect(bounds.west).toBeCloseTo(west, 9);
@@ -173,7 +173,7 @@ describe("Plus Codes", () => {
 
 /** Expected values come from GeographicLib, which pads the zone to two digits. */
 describe("UTM and MGRS", () => {
-  it.each([
+  it.for([
     [warsaw, "34U EC 00833 86586", 34, 500833.243, 5786586.672],
     [{ latitude: -33.8568, longitude: 151.2153 }, "56H LH 34900 52288", 56, 334900.57, 6252288.753],
     [{ latitude: 60.39299, longitude: 5.32415 }, "32V KN 97477 00830", 32, 297477.307, 6700830.064],
@@ -182,7 +182,7 @@ describe("UTM and MGRS", () => {
     [{ latitude: -16.5, longitude: -179.99 }, "1K AB 80780 73388", 1, 180780.516, 8173388.922],
     [{ latitude: -0.0001, longitude: 0.0001 }, "31M AV 66032 99988", 31, 166032.586, 9999988.932],
     [{ latitude: 83.99, longitude: -40.5 }, "24X VU 82467 27205", 24, 482467.742, 9327205.71],
-  ])("projects %o", (point, mgrs, zone, easting, northing) => {
+  ] as const)("projects %o", ([point, mgrs, zone, easting, northing]) => {
     const utm = toUtm(point);
     expect(utm.zone).toBe(zone);
     expect(utm.easting).toBeCloseTo(easting, 2);

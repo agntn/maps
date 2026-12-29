@@ -91,27 +91,27 @@ export function formatLocation(
 }
 
 /**
- * Multi-line listing of geocoding matches for a query, the facts of each indented below it.
+ * Keep the query and provider in the heading, even when nothing matched.
  *
- * @param providerName - Provider that answered.
- * @param query - What was asked.
- * @param locations - The matches.
- * @param options - Whether to print the raw record.
- * @returns {string} The text.
+ * @param locations - Matches in provider order.
+ * @param options - Heading fields and whether to show the raw records.
+ * @returns {string} The heading and one entry per match.
  */
 export function formatLocations(
-  providerName: string,
-  query: string,
   locations: readonly GeoLocation[],
-  options: LocationTextOptions = {},
+  options: LocationTextOptions & {
+    readonly providerName: string;
+    readonly query: string;
+  },
 ): string {
+  const { providerName, query, raw } = options;
   if (locations.length === 0) return `[${providerName}] No matches for "${query}"`;
   const lines = locations.flatMap((location) => {
     const facts = formatLocationFacts(location);
     return [
       formatLocationLine(location),
       ...(facts ? [`  ${facts}`] : []),
-      ...(options.raw && location.raw ? [`  raw ${JSON.stringify(location.raw)}`] : []),
+      ...(raw && location.raw ? [`  raw ${JSON.stringify(location.raw)}`] : []),
     ];
   });
   return `[${providerName}] ${locations.length} matches for "${query}":\n${lines.join("\n")}`;
@@ -153,7 +153,11 @@ export function formatGeocodeAll(
     .map((outcome) =>
       outcome.error
         ? `[${outcome.provider}] error: ${outcome.error.message}`
-        : formatLocations(outcome.provider, query, outcome.result, options),
+        : formatLocations(outcome.result, {
+            providerName: outcome.provider,
+            query,
+            raw: options.raw,
+          }),
     )
     .join("\n\n");
 }
